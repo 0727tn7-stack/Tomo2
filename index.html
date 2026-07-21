@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>睡眠・できごと日記</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --ink-900:#1B2140;
+  --ink-700:#2E3A63;
+  --paper:#EEF1F6;
+  --card:#FFFFFF;
+  --dawn:#D9A441;
+  --dusk:#6B4C7A;
+  --text-900:#1B2140;
+  --text-500:#6B7290;
+  --line:#DDE1EA;
+  --danger:#B4553F;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  padding:20px 16px 48px;
+  background:var(--paper);
+  color:var(--text-900);
+  font-family:'Zen Kaku Gothic New', sans-serif;
+}
+.dr-mono{font-family:'JetBrains Mono', monospace;}
+.app{max-width:480px;margin:0 auto;}
+
+button, input{font-family:inherit;font-size:14px;color:var(--text-900);}
+button{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  cursor:pointer;
+  min-height:40px;
+}
+button:hover{border-color:var(--dusk);}
+input[type="text"], input[type="date"]{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px 10px;
+  background:var(--card);
+  min-height:40px;
+}
+
+.dr-header{
+  background:var(--ink-900);
+  color:#fff;
+  border-radius:16px;
+  padding:16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+.dr-header button{background:rgba(255,255,255,0.1);border:none;color:#fff;width:40px;height:40px;font-size:18px;}
+.dr-header button:hover{background:rgba(255,255,255,0.2);}
+.dr-date-main{font-family:'Zen Maru Gothic', sans-serif;font-weight:800;font-size:19px;text-align:center;white-space:nowrap;}
+.dr-date-sub{font-size:11px;color:var(--dawn);margin-top:2px;text-align:center;white-space:nowrap;}
+.dr-date-wrap{position:relative;cursor:pointer;padding:2px 6px;}
+#dr-date-input{position:absolute;inset:0;opacity:0;border:none;padding:0;min-height:auto;cursor:pointer;-webkit-appearance:none;}
+.dr-today-btn{margin-top:6px;padding:4px 14px;font-size:11px;min-height:auto;height:auto;line-height:1.6;white-space:nowrap;background:rgba(255,255,255,0.12);color:#fff;border:none;border-radius:999px;}
+.dr-today-btn:hover{background:rgba(255,255,255,0.22);border-color:transparent;}
+
+.dr-card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:20px;box-shadow:0 1px 2px rgba(27,33,64,0.06);}
+.dr-card-title{font-family:'Zen Maru Gothic', sans-serif;font-size:14px;font-weight:600;color:var(--ink-700);margin:0 0 12px;}
+.dr-stats-row{display:flex;gap:10px;}
+.dr-stats-block{flex:1;background:var(--paper);border-radius:12px;padding:10px 8px;text-align:center;}
+.dr-stats-label{font-size:11px;color:var(--text-500);margin:0;}
+.dr-stats-value{font-size:18px;font-weight:700;color:var(--ink-900);margin:4px 0 2px;}
+.dr-stats-diff{font-size:11px;color:var(--text-500);margin:0;}
+.dr-stats-diff.up{color:var(--dusk);}
+.dr-stats-diff.down{color:var(--danger);}
+.dr-weekday-avgs{display:flex;gap:4px;}
+.dr-weekday-cell{flex:1;background:var(--paper);border-radius:8px;padding:6px 2px;text-align:center;}
+.dr-weekday-cell.today{background:var(--ink-900);color:#fff;}
+.dr-weekday-cell .wd-label{font-size:10px;color:var(--text-500);}
+.dr-weekday-cell.today .wd-label{color:rgba(255,255,255,0.7);}
+.dr-weekday-cell .wd-val{font-family:'JetBrains Mono', monospace;font-size:11px;font-weight:700;margin-top:2px;}
+
+.dr-chip{width:100%;text-align:center;font-size:16px;}
+.dr-time-field label{display:block;font-size:11px;color:var(--text-500);margin-bottom:4px;}
+
+.dr-arc{position:relative;height:28px;border-radius:8px;background:var(--paper);overflow:hidden;border:1px solid var(--line);margin-top:14px;}
+.dr-seg{position:absolute;top:0;bottom:0;background:var(--dusk);}
+
+.dr-duration{text-align:center;margin-top:14px;}
+.dr-duration-num{font-size:26px;font-weight:700;}
+.dr-duration-label{font-size:11px;color:var(--text-500);margin:2px 0 0;}
+
+.dr-section-title{font-family:'Zen Maru Gothic', sans-serif;font-size:14px;font-weight:600;color:var(--ink-700);margin:0 0 8px 2px;}
+.dr-entry{padding:10px 0;border-bottom:1px solid var(--line);}
+.dr-entry:last-child{border-bottom:none;}
+.dr-entry-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.dr-entry-time{font-size:13px;font-weight:700;color:var(--ink-700);min-width:96px;}
+.dr-entry-content{flex:1;font-size:14px;min-width:100px;}
+.dr-entry .dr-btn-sm{min-height:32px;height:32px;width:32px;padding:0;font-size:13px;}
+.dr-empty{font-size:13px;color:var(--text-500);padding:8px 0;}
+
+.dr-sugg{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;min-height:auto;}
+#dr-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;}
+
+#dr-add-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;}
+.dr-time-chip{width:78px;}
+
+.dr-hist-card{background:var(--paper);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+.dr-hist-title{font-size:13px;font-weight:700;margin:0 0 6px;}
+.dr-hist-line{font-size:13px;margin:2px 0;}
+.dr-hist-empty{font-size:13px;color:var(--text-500);margin:0;}
+
+#dr-picker{display:none;margin:10px 0;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);}
+.dr-picker-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.dr-picker-head button{width:32px;height:32px;min-height:32px;padding:0;}
+#dr-pk-hour-disp, #dr-pk-min-disp{font-size:26px;font-weight:700;background:none;border:none;min-height:auto;padding:4px 8px;}
+.dr-pk-time-row{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:10px;}
+#dr-clock-wrap{display:flex;justify-content:center;}
+.dr-pk-footer{display:flex;justify-content:center;margin-top:12px;}
+#dr-pk-clear{padding:0 16px;height:36px;min-height:36px;font-size:13px;color:var(--text-500);}
+
+.dr-note{font-size:12px;color:var(--text-500);text-align:center;margin-top:24px;}
+
+@media (max-width: 380px){
+  .dr-time-row{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="dr-root">
+
+  <div class="dr-header">
+    <button id="dr-prev" aria-label="前の日">‹</button>
+    <div style="flex:0 0 auto;min-width:0;text-align:center;">
+      <div class="dr-date-wrap" id="dr-date-wrap">
+        <div class="dr-date-main" id="dr-date-main">-</div>
+        <div class="dr-date-sub" id="dr-date-sub">----</div>
+        <input type="date" id="dr-date-input" aria-label="日付を選択">
+      </div>
+      <button id="dr-today" class="dr-today-btn">今日</button>
+    </div>
+    <button id="dr-next" aria-label="次の日">›</button>
+  </div>
+
+  <p class="dr-section-title">できごと</p>
+  <div id="dr-timeline"></div>
+
+  <div id="dr-suggestions"></div>
+  <div id="dr-add-row">
+    <button id="dr-new-start-chip" class="dr-mono dr-time-chip">開始</button>
+    <span style="color:var(--text-500);">-</span>
+    <button id="dr-new-end-chip" class="dr-mono dr-time-chip">終了</button>
+    <input type="text" id="dr-new-content" placeholder="やったことを記録" style="flex:1;min-width:140px;">
+    <button id="dr-add-btn" aria-label="追加" style="width:40px;padding:0;font-size:18px;">＋</button>
+  </div>
+
+  <div style="margin-top:28px;">
+    <p class="dr-section-title">過去の同じ日</p>
+    <div id="dr-history"></div>
+  </div>
+
+  <div class="dr-card" id="dr-sleep-card" style="margin-top:28px;">
+    <p class="dr-card-title">睡眠</p>
+    <div id="dr-sleep-row" class="dr-time-row" style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div class="dr-time-field" style="flex:1;min-width:110px;">
+        <label>就寝</label>
+        <button id="dr-bedtime-chip" class="dr-chip dr-mono">--:--</button>
+      </div>
+      <div class="dr-time-field" style="flex:1;min-width:110px;">
+        <label>起床</label>
+        <button id="dr-waketime-chip" class="dr-chip dr-mono">--:--</button>
+      </div>
+    </div>
+    <div class="dr-arc" id="dr-arc"></div>
+    <div class="dr-duration">
+      <span id="dr-duration" class="dr-mono dr-duration-num">--:--</span>
+      <p class="dr-duration-label">睡眠時間</p>
+    </div>
+  </div>
+
+  <div class="dr-card" id="dr-stats-card">
+    <p class="dr-card-title">睡眠統計</p>
+    <div class="dr-stats-row">
+      <div class="dr-stats-block">
+        <p class="dr-stats-label">今週平均（月-日）</p>
+        <p class="dr-mono dr-stats-value" id="dr-week-avg">--</p>
+        <p class="dr-stats-diff" id="dr-week-diff">先週データなし</p>
+      </div>
+      <div class="dr-stats-block">
+        <p class="dr-stats-label">今月平均</p>
+        <p class="dr-mono dr-stats-value" id="dr-month-avg">--</p>
+        <p class="dr-stats-diff" id="dr-month-diff">先月データなし</p>
+      </div>
+    </div>
+    <p class="dr-stats-label" style="margin:14px 0 6px;">曜日平均</p>
+    <div id="dr-weekday-avgs"></div>
+    <p class="dr-stats-diff" id="dr-weekday-diff" style="margin-top:8px;"></p>
+  </div>
+
+  <div id="dr-picker">
+    <div class="dr-picker-head">
+      <span style="font-size:13px;color:var(--text-500);" id="dr-picker-label">時刻を選択</span>
+      <button id="dr-picker-close" aria-label="閉じる">✕</button>
+    </div>
+    <div class="dr-pk-time-row">
+      <button id="dr-pk-hour-disp" class="dr-mono">--</button>
+      <span style="font-size:26px;color:var(--text-500);">:</span>
+      <button id="dr-pk-min-disp" class="dr-mono">--</button>
+    </div>
+    <div id="dr-clock-wrap"></div>
+    <div class="dr-pk-footer">
+      <button id="dr-pk-clear">未設定にする</button>
+    </div>
+  </div>
+
+  <p class="dr-note">データはGoogleスプレッドシート経由で保存され、同じファイルを開けば他の端末でも共有されます。</p>
+
+</div>
+
+<script>
+(function(){
+  let currentDate=new Date();currentDate.setHours(0,0,0,0);
+  let dayData={bedtime:null,waketime:null,activities:[]};
+  let allDiaryData={}; // { 'YYYY-MM-DD': {bedtime,waketime,activities} } 統計計算用のキャッシュ
+  let editingId=null, editDraft={start:'',end:'',content:''};
+  let newStart=null, newEnd=null;
+  let activityLabels=[];
+  let pickerState={target:null,hour:12,minute:0};
+  const pickerEl=document.getElementById('dr-picker');
+  const WD=['日','月','火','水','木','金','土'];
+  const pad=n=>String(n).padStart(2,'0');
+  const dateKey=d=>`diary:${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const dateVal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const toMin=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m;};
+  const fmtHM=(h,m)=>`${pad(h)}:${pad(m)}`;
+
+  function durMinutes(start,end){const s=toMin(start),e=toMin(end);if(s===null||e===null)return null;let diff=e-s;if(diff<=0)diff+=1440;return diff;}
+  function durText(mins){if(mins===null)return null;const h=Math.floor(mins/60),m=mins%60;return h>0?`${h}時間${m>0?m+'分':''}`:`${m}分`;}
+  function entryRangeText(entry){
+    const s=entry.start,e=entry.end;
+    if(s&&e)return `${s}-${e}`;
+    if(!s&&e)return `-${e}`;
+    if(s&&!e)return `${s}-`;
+    return '--:--';
+  }
+  function entrySortKey(entry){return entry.start||entry.end||'';}
+
+  const SYNC_URL='https://script.google.com/macros/s/AKfycbwaU-7pdTe7hwL9wem-DX7dDjg5Rvwnpbhdd9DRjRyL3C1bb3V8U23WoKBf5LNdtWuz/exec';
+  const dayApiKey=d=>`diary_day_${dateVal(d)}`; // 例: diary_day_2026-07-20
+  const LABELS_API_KEY='diary_labels';
+
+  async function apiGet(key){
+    const res=await fetch(`${SYNC_URL}?action=get&key=${encodeURIComponent(key)}`);
+    const json=await res.json();
+    if(json.error) throw new Error(json.error);
+    return json.value ? JSON.parse(json.value) : null;
+  }
+  async function apiSet(key,value){
+    await fetch(SYNC_URL,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, // プリフライトを避けるため text/plain にする
+      body:JSON.stringify({key,value})
+    });
+  }
+
+  async function loadDay(d){
+    const key=dateKey(d);
+    const apiKey=dayApiKey(d);
+    try{
+      const remote=await apiGet(apiKey);
+      if(remote){
+        const data={bedtime:remote.bedtime||null,waketime:remote.waketime||null,activities:Array.isArray(remote.activities)?remote.activities:[]};
+        try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+        allDiaryData[dateVal(d)]=data;
+        return data;
+      }
+    }catch(e){}
+    try{
+      const raw=localStorage.getItem(key);
+      if(raw){
+        const p=JSON.parse(raw);
+        const data={bedtime:p.bedtime||null,waketime:p.waketime||null,activities:Array.isArray(p.activities)?p.activities:[]};
+        return data;
+      }
+    }catch(e){}
+    return{bedtime:null,waketime:null,activities:[]};
+  }
+  async function saveDay(d,data){
+    const key=dateKey(d);
+    const apiKey=dayApiKey(d);
+    try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+    allDiaryData[dateVal(d)]=data;
+    try{
+      await apiSet(apiKey,{bedtime:data.bedtime,waketime:data.waketime,activities:data.activities});
+    }catch(e){}
+  }
+  async function loadAllDiaryData(){
+    try{
+      const res=await fetch(`${SYNC_URL}?action=getPrefix&prefix=diary_day_`);
+      const json=await res.json();
+      if(json.error) throw new Error(json.error);
+      const map={};
+      (json.entries||[]).forEach(row=>{
+        const dstr=row.key.replace('diary_day_','');
+        try{
+          const v=JSON.parse(row.value);
+          map[dstr]={bedtime:v.bedtime||null,waketime:v.waketime||null,activities:Array.isArray(v.activities)?v.activities:[]};
+        }catch(e){}
+      });
+      allDiaryData=Object.assign(map,allDiaryData); // 直近で読み込んだ単日データを優先
+    }catch(e){}
+  }
+  async function loadLabels(){
+    try{
+      const remote=await apiGet(LABELS_API_KEY);
+      if(Array.isArray(remote)){
+        try{localStorage.setItem('diary:activity_labels',JSON.stringify(remote));}catch(e){}
+        return remote;
+      }
+    }catch(e){}
+    try{const raw=localStorage.getItem('diary:activity_labels');if(raw)return JSON.parse(raw);}catch(e){}
+    return [];
+  }
+  async function saveLabels(labels){
+    try{localStorage.setItem('diary:activity_labels',JSON.stringify(labels));}catch(e){}
+    try{await apiSet(LABELS_API_KEY,labels);}catch(e){}
+  }
+  async function addLabel(text){
+    activityLabels=activityLabels.filter(l=>l!==text);
+    activityLabels.unshift(text);
+    activityLabels=activityLabels.slice(0,10);
+    await saveLabels(activityLabels);
+    renderSuggestions();
+  }
+
+  function renderHeader(){
+    document.getElementById('dr-date-main').textContent=`${currentDate.getMonth()+1}月${currentDate.getDate()}日`;
+    const isToday=dateVal(currentDate)===dateVal(new Date());
+    document.getElementById('dr-date-sub').textContent=(isToday?'TODAY ・ ':'')+WD[currentDate.getDay()]+'曜日';
+    document.getElementById('dr-date-input').value=dateVal(currentDate);
+  }
+  function renderSleep(){
+    document.getElementById('dr-bedtime-chip').textContent=dayData.bedtime||'--:--';
+    document.getElementById('dr-waketime-chip').textContent=dayData.waketime||'--:--';
+    const arc=document.getElementById('dr-arc');arc.innerHTML='';
+    const b=toMin(dayData.bedtime),w=toMin(dayData.waketime);
+    document.getElementById('dr-duration').textContent=durText(durMinutes(dayData.bedtime,dayData.waketime))||'--:--';
+    if(b!==null&&w!==null){
+      const addSeg=(from,to)=>{const s=document.createElement('div');s.className='dr-seg';s.style.left=(from/1440*100)+'%';s.style.width=((to-from)/1440*100)+'%';arc.appendChild(s);};
+      if(w<=b){addSeg(b,1440);addSeg(0,w);}else{addSeg(b,w);}
+    }
+  }
+
+  // ---- 睡眠統計（週平均・月平均・曜日平均） ----
+  function sleepMinutesOf(dateStr){
+    const d=allDiaryData[dateStr];
+    if(!d)return null;
+    return durMinutes(d.bedtime,d.waketime);
+  }
+  function avgOfDates(dateStrs){
+    const vals=dateStrs.map(sleepMinutesOf).filter(v=>v!==null);
+    if(vals.length===0)return null;
+    return vals.reduce((a,b)=>a+b,0)/vals.length;
+  }
+  function datesInRange(start,end){
+    const arr=[];
+    const d=new Date(start);
+    while(d<=end){arr.push(dateVal(d));d.setDate(d.getDate()+1);}
+    return arr;
+  }
+  function getWeekRange(d){
+    const day=d.getDay(); // 0=日 ... 6=土
+    const diffToMonday=(day+6)%7; // 月曜始まり
+    const monday=new Date(d);monday.setDate(d.getDate()-diffToMonday);
+    const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
+    return[monday,sunday];
+  }
+  function getMonthRange(d){
+    const first=new Date(d.getFullYear(),d.getMonth(),1);
+    const last=new Date(d.getFullYear(),d.getMonth()+1,0);
+    return[first,last];
+  }
+  function diffText(curr,prev){
+    if(curr===null)return{text:'データなし',cls:''};
+    if(prev===null)return{text:'比較データなし',cls:''};
+    const diff=Math.round(curr-prev);
+    if(diff===0)return{text:'前回と同じ',cls:''};
+    const sign=diff>0?'▲':'▼';
+    const cls=diff>0?'up':'down';
+    return{text:`前回比 ${sign}${durText(Math.abs(diff))}`,cls};
+  }
+
+  function renderSleepStats(){
+    // 今週・先週
+    const[wStart,wEnd]=getWeekRange(currentDate);
+    const weekAvg=avgOfDates(datesInRange(wStart,wEnd));
+    const pStart=new Date(wStart);pStart.setDate(pStart.getDate()-7);
+    const pEnd=new Date(wEnd);pEnd.setDate(pEnd.getDate()-7);
+    const prevWeekAvg=avgOfDates(datesInRange(pStart,pEnd));
+    document.getElementById('dr-week-avg').textContent=weekAvg!==null?durText(Math.round(weekAvg)):'--';
+    const wd=diffText(weekAvg,prevWeekAvg);
+    const weekDiffEl=document.getElementById('dr-week-diff');
+    weekDiffEl.textContent=wd.text;weekDiffEl.className='dr-stats-diff '+wd.cls;
+
+    // 今月・先月
+    const[mStart,mEnd]=getMonthRange(currentDate);
+    const monthAvg=avgOfDates(datesInRange(mStart,mEnd));
+    const pmStart=new Date(currentDate.getFullYear(),currentDate.getMonth()-1,1);
+    const pmEnd=new Date(currentDate.getFullYear(),currentDate.getMonth(),0);
+    const prevMonthAvg=avgOfDates(datesInRange(pmStart,pmEnd));
+    document.getElementById('dr-month-avg').textContent=monthAvg!==null?durText(Math.round(monthAvg)):'--';
+    const md=diffText(monthAvg,prevMonthAvg);
+    const monthDiffEl=document.getElementById('dr-month-diff');
+    monthDiffEl.textContent=md.text;monthDiffEl.className='dr-stats-diff '+md.cls;
+
+    // 曜日平均（全履歴から曜日ごとに集計）
+    const byWeekday=[[],[],[],[],[],[],[]]; // 0=日...6=土
+    Object.keys(allDiaryData).forEach(dstr=>{
+      const mins=sleepMinutesOf(dstr);
+      if(mins===null)return;
+      const[y,mo,da]=dstr.split('-').map(Number);
+      const wdIdx=new Date(y,mo-1,da).getDay();
+      byWeekday[wdIdx].push(mins);
+    });
+    const wdAvgs=byWeekday.map(arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null);
+    const todayWd=currentDate.getDay();
+    const wrap=document.getElementById('dr-weekday-avgs');
+    wrap.innerHTML='';
+    WD.forEach((label,i)=>{
+      const cell=document.createElement('div');
+      cell.className='dr-weekday-cell'+(i===todayWd?' today':'');
+      const l=document.createElement('p');l.className='wd-label';l.textContent=label;
+      const v=document.createElement('p');v.className='wd-val dr-mono';v.textContent=wdAvgs[i]!==null?durText(Math.round(wdAvgs[i])):'--';
+      cell.appendChild(l);cell.appendChild(v);
+      wrap.appendChild(cell);
+    });
+    const otherAvgVals=wdAvgs.filter((v,i)=>i!==todayWd&&v!==null);
+    const otherAvg=otherAvgVals.length?otherAvgVals.reduce((a,b)=>a+b,0)/otherAvgVals.length:null;
+    const wdDiffEl=document.getElementById('dr-weekday-diff');
+    if(wdAvgs[todayWd]===null||otherAvg===null){
+      wdDiffEl.textContent='';wdDiffEl.className='dr-stats-diff';
+    }else{
+      const diff=Math.round(wdAvgs[todayWd]-otherAvg);
+      if(diff===0){wdDiffEl.textContent=`${WD[todayWd]}曜日は他の曜日平均と同じ`;wdDiffEl.className='dr-stats-diff';}
+      else{
+        const sign=diff>0?'▲':'▼';const cls=diff>0?'up':'down';
+        wdDiffEl.textContent=`${WD[todayWd]}曜日は他の曜日平均より ${sign}${durText(Math.abs(diff))}`;
+        wdDiffEl.className='dr-stats-diff '+cls;
+      }
+    }
+  }
+  function renderSuggestions(){
+    const wrap=document.getElementById('dr-suggestions');wrap.innerHTML='';
+    activityLabels.forEach(label=>{
+      const chip=document.createElement('span');chip.className='dr-sugg';chip.style.cssText='display:inline-flex;align-items:center;gap:4px;';
+      const btn=document.createElement('button');btn.textContent=label;btn.style.cssText='background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;min-height:auto;';
+      btn.onclick=()=>{document.getElementById('dr-new-content').value=label;};
+      const removeBtn=document.createElement('button');removeBtn.textContent='×';removeBtn.setAttribute('aria-label',`「${label}」を候補から削除`);
+      removeBtn.style.cssText='background:none;border:none;padding:0 0 0 2px;font-size:13px;line-height:1;color:var(--text-500);cursor:pointer;min-height:auto;';
+      removeBtn.onclick=async(e)=>{
+        e.stopPropagation();
+        activityLabels=activityLabels.filter(l=>l!==label);
+        await saveLabels(activityLabels);
+        renderSuggestions();
+      };
+      chip.appendChild(btn);chip.appendChild(removeBtn);
+      wrap.appendChild(chip);
+    });
+  }
+  function renderTimeline(){
+    const wrap=document.getElementById('dr-timeline');wrap.innerHTML='';
+    const sorted=[...dayData.activities].sort((a,b)=>entrySortKey(a).localeCompare(entrySortKey(b)));
+    if(sorted.length===0){
+      const p=document.createElement('p');p.className='dr-empty';p.textContent='まだ記録がありません。';wrap.appendChild(p);return;
+    }
+    sorted.forEach(entry=>{
+      const row=document.createElement('div');row.className='dr-entry';
+      if(editingId===entry.id){
+        const line=document.createElement('div');line.className='dr-entry-line';
+        const startChip=document.createElement('button');startChip.className='dr-mono dr-time-chip';startChip.textContent=editDraft.start||'開始';
+        startChip.onclick=()=>openPicker('edit-start',editDraft.start,row);
+        const endChip=document.createElement('button');endChip.className='dr-mono dr-time-chip';endChip.textContent=editDraft.end||'終了';
+        endChip.onclick=()=>openPicker('edit-end',editDraft.end,row);
+        const input=document.createElement('input');input.type='text';input.value=editDraft.content;input.style.cssText='flex:1;min-width:120px;';
+        input.oninput=e=>{editDraft.content=e.target.value;};
+        const saveBtn=document.createElement('button');saveBtn.textContent='保存';saveBtn.style.cssText='height:36px;min-height:36px;padding:0 10px;';
+        saveBtn.onclick=async()=>{entry.start=editDraft.start||null;entry.end=editDraft.end||null;entry.content=editDraft.content.trim()||entry.content;delete entry.time;editingId=null;await saveDay(currentDate,dayData);renderTimeline();};
+        const cancelBtn=document.createElement('button');cancelBtn.textContent='取消';cancelBtn.style.cssText='height:36px;min-height:36px;padding:0 10px;';
+        cancelBtn.onclick=()=>{editingId=null;renderTimeline();};
+        line.appendChild(startChip);line.appendChild(document.createTextNode('-'));line.appendChild(endChip);line.appendChild(input);line.appendChild(saveBtn);line.appendChild(cancelBtn);
+        row.appendChild(line);
+      }else{
+        const line=document.createElement('div');line.className='dr-entry-line';
+        const time=document.createElement('span');time.className='dr-mono dr-entry-time';time.textContent=entryRangeText(entry);
+        const content=document.createElement('span');content.className='dr-entry-content';content.textContent=entry.content;
+        const dm=entry.start&&entry.end?durMinutes(entry.start,entry.end):null;
+        const isBookmarked=activityLabels.includes(entry.content);
+        const bookmarkBtn=document.createElement('button');bookmarkBtn.className='dr-btn-sm';bookmarkBtn.textContent=isBookmarked?'📖':'🔖';
+        bookmarkBtn.title=isBookmarked?'よく使う候補から外す':'よく使う候補に登録';
+        bookmarkBtn.setAttribute('aria-label',bookmarkBtn.title);
+        bookmarkBtn.onclick=async()=>{
+          if(activityLabels.includes(entry.content)){
+            activityLabels=activityLabels.filter(l=>l!==entry.content);
+          }else{
+            activityLabels=activityLabels.filter(l=>l!==entry.content);
+            activityLabels.unshift(entry.content);
+            activityLabels=activityLabels.slice(0,10);
+          }
+          await saveLabels(activityLabels);
+          renderSuggestions();
+          renderTimeline();
+        };
+        const editBtn=document.createElement('button');editBtn.className='dr-btn-sm';editBtn.textContent='編集';editBtn.style.fontSize='11px';
+        editBtn.onclick=()=>{editingId=entry.id;editDraft={start:entry.start||'',end:entry.end||'',content:entry.content};renderTimeline();};
+        const delBtn=document.createElement('button');delBtn.className='dr-btn-sm';delBtn.textContent='削除';delBtn.style.fontSize='11px';
+        delBtn.onclick=async()=>{
+          dayData.activities=dayData.activities.filter(a=>a.id!==entry.id);
+          await saveDay(currentDate,dayData);
+          renderTimeline();
+        };
+
+        line.appendChild(time);line.appendChild(content);line.appendChild(bookmarkBtn);line.appendChild(editBtn);line.appendChild(delBtn);
+        row.appendChild(line);
+        if(dm!==null){const dp=document.createElement('p');dp.style.cssText='font-size:12px;color:var(--text-500);margin:2px 0 0 104px;';dp.textContent=durText(dm);row.appendChild(dp);}
+      }
+      wrap.appendChild(row);
+    });
+  }
+  function shiftDate(base,{months=0,years=0}){const d=new Date(base);d.setFullYear(d.getFullYear()+years);d.setMonth(d.getMonth()+months);return d;}
+  async function renderHistory(){
+    const wrap=document.getElementById('dr-history');wrap.innerHTML='';
+    const targets=[{label:'1ヶ月前',date:shiftDate(currentDate,{months:-1})},{label:'1年前',date:shiftDate(currentDate,{years:-1})}];
+    for(const t of targets){
+      const data=await loadDay(t.date);
+      const card=document.createElement('div');card.className='dr-hist-card';
+      const title=document.createElement('p');title.className='dr-hist-title';
+      title.textContent=`${t.label}（${t.date.getFullYear()}年${t.date.getMonth()+1}月${t.date.getDate()}日）`;
+      card.appendChild(title);
+      const sleep=durText(durMinutes(data.bedtime,data.waketime));
+      const hasActivities=data.activities&&data.activities.length>0;
+      if(!sleep&&!hasActivities){
+        const p=document.createElement('p');p.className='dr-hist-empty';p.textContent='記録なし';card.appendChild(p);
+      }else{
+        if(sleep){const p=document.createElement('p');p.className='dr-hist-line';p.style.color='var(--text-500)';p.textContent=`睡眠 ${sleep}`;card.appendChild(p);}
+        if(hasActivities){
+          const sorted=[...data.activities].sort((a,b)=>entrySortKey(a).localeCompare(entrySortKey(b)));
+          sorted.forEach(a=>{const p=document.createElement('p');p.className='dr-hist-line';p.innerHTML=`<span class="dr-mono" style="color:var(--text-500);">${entryRangeText(a)}</span> ${a.content}`;card.appendChild(p);});
+        }
+      }
+      wrap.appendChild(card);
+    }
+  }
+  let goToToken=0;
+  async function goTo(d){
+    const token=++goToToken;
+    const targetDate=new Date(d);targetDate.setHours(0,0,0,0);
+    const data=await loadDay(targetDate);
+    if(token!==goToToken)return;
+    currentDate=targetDate;editingId=null;
+    pickerEl.style.display='none';
+    dayData=data;
+    renderHeader();renderSleep();renderSleepStats();renderTimeline();
+    await renderHistory();
+    if(token!==goToToken)return;
+  }
+  document.getElementById('dr-prev').onclick=()=>{const d=new Date(currentDate);d.setDate(d.getDate()-1);goTo(d);};
+  document.getElementById('dr-next').onclick=()=>{const d=new Date(currentDate);d.setDate(d.getDate()+1);goTo(d);};
+  document.getElementById('dr-date-input').onchange=e=>{if(!e.target.value)return;const[y,m,dd]=e.target.value.split('-').map(Number);goTo(new Date(y,m-1,dd));};
+  document.getElementById('dr-date-wrap').addEventListener('click',()=>{
+    const inp=document.getElementById('dr-date-input');
+    if(inp.showPicker){try{inp.showPicker();return;}catch(e){}}
+    inp.focus();inp.click();
+  });
+  document.getElementById('dr-today').onclick=()=>goTo(new Date());
+  document.getElementById('dr-bedtime-chip').onclick=()=>openPicker('bedtime',dayData.bedtime,document.getElementById('dr-sleep-row'));
+  document.getElementById('dr-waketime-chip').onclick=()=>openPicker('waketime',dayData.waketime,document.getElementById('dr-sleep-row'));
+  document.getElementById('dr-new-start-chip').onclick=()=>openPicker('new-start',newStart,document.getElementById('dr-add-row'));
+  document.getElementById('dr-new-end-chip').onclick=()=>openPicker('new-end',newEnd,document.getElementById('dr-add-row'));
+
+  function parseLeadingTimeRange(text){
+    // 「8:00-12:00 勉強」「8:00〜12:00　勉強」「8-12 勉強」のような書き方から時刻範囲を抜き出す
+    const m=text.match(/^\s*(\d{1,2})(?::(\d{2}))?\s*[-~〜ー]\s*(\d{1,2})(?::(\d{2}))?\s*[\s　]*(.*)$/);
+    if(!m)return null;
+    const sh=parseInt(m[1],10),sm=m[2]?parseInt(m[2],10):0;
+    const eh=parseInt(m[3],10),em=m[4]?parseInt(m[4],10):0;
+    if(sh>23||eh>23||sm>59||em>59)return null;
+    const rest=m[5].trim();
+    if(!rest)return null; // 本文が空なら時刻だけの入力とみなし解析しない
+    return{start:fmtHM(sh,sm),end:fmtHM(eh,em),content:rest};
+  }
+
+  async function addActivity(){
+    const c=document.getElementById('dr-new-content');
+    let text=c.value.trim();
+    if(!text)return;
+
+    let start=newStart,end=newEnd;
+    if(!start&&!end){
+      const parsed=parseLeadingTimeRange(text);
+      if(parsed){start=parsed.start;end=parsed.end;text=parsed.content;}
+    }
+
+    dayData.activities.push({id:'a_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),start:start||null,end:end||null,content:text});
+    await saveDay(currentDate,dayData);
+    c.value='';newStart=null;newEnd=null;
+    document.getElementById('dr-new-start-chip').textContent='開始';
+    document.getElementById('dr-new-end-chip').textContent='終了';
+    renderTimeline();
+  }
+  document.getElementById('dr-add-btn').onclick=addActivity;
+  document.getElementById('dr-new-content').addEventListener('keydown',e=>{if(e.key==='Enter')addActivity();});
+
+  function openPicker(target,initial,anchorEl){
+    pickerState.target=target;
+    if(initial){const[h,m]=initial.split(':').map(Number);pickerState.hour=h;pickerState.minute=m;}
+    else if(target==='bedtime'){pickerState.hour=23;pickerState.minute=0;}
+    else if(target==='waketime'){pickerState.hour=7;pickerState.minute=0;}
+    else{pickerState.hour=12;pickerState.minute=0;}
+    if(anchorEl)anchorEl.insertAdjacentElement('afterend',pickerEl);
+    pickerEl.style.display='block';
+    renderPickerDisplay();drawClock('hour');
+    pickerEl.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  function closePicker(){pickerEl.style.display='none';}
+  function renderPickerDisplay(){
+    document.getElementById('dr-pk-hour-disp').textContent=pad(pickerState.hour);
+    document.getElementById('dr-pk-min-disp').textContent=pad(pickerState.minute);
+  }
+  async function commitValue(value){
+    if(pickerState.target==='bedtime'){dayData.bedtime=value;await saveDay(currentDate,dayData);renderSleep();renderSleepStats();}
+    else if(pickerState.target==='waketime'){dayData.waketime=value;await saveDay(currentDate,dayData);renderSleep();renderSleepStats();}
+    else if(pickerState.target==='new-start'){newStart=value;document.getElementById('dr-new-start-chip').textContent=value||'開始';}
+    else if(pickerState.target==='new-end'){newEnd=value;document.getElementById('dr-new-end-chip').textContent=value||'終了';}
+    else if(pickerState.target==='edit-start'){editDraft.start=value||'';renderTimeline();}
+    else if(pickerState.target==='edit-end'){editDraft.end=value||'';renderTimeline();}
+  }
+  function drawClock(mode){
+    const wrap=document.getElementById('dr-clock-wrap');
+    const items=mode==='hour'?Array.from({length:24},(_,i)=>i):Array.from({length:12},(_,i)=>i*5);
+    const cx=120,cy=120,r=95;
+    let svg=`<svg width="220" height="220" viewBox="0 0 240 240" role="img" aria-label="${mode==='hour'?'時':'分'}を選択"><circle cx="120" cy="120" r="112" fill="var(--paper)" stroke="var(--line)" stroke-width="1"/>`;
+    items.forEach((val,i)=>{
+      const angle=(i/items.length)*2*Math.PI-Math.PI/2;
+      const x=cx+r*Math.cos(angle),y=cy+r*Math.sin(angle);
+      const selected=mode==='hour'?pickerState.hour===val:pickerState.minute===val;
+      svg+=`<g class="dr-clock-num" data-val="${val}" style="cursor:pointer;"><circle cx="${x}" cy="${y}" r="13" fill="${selected?'var(--dusk)':'transparent'}"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${selected?'#fff':'var(--text-900)'}">${pad(val)}</text></g>`;
+    });
+    svg+=`<circle cx="120" cy="120" r="3" fill="var(--text-500)"/></svg>`;
+    wrap.innerHTML=svg;
+    wrap.querySelectorAll('.dr-clock-num').forEach(g=>{
+      g.addEventListener('click',async()=>{
+        const val=parseInt(g.getAttribute('data-val'),10);
+        if(mode==='hour'){pickerState.hour=val;renderPickerDisplay();drawClock('minute');}
+        else{pickerState.minute=val;renderPickerDisplay();await commitValue(fmtHM(pickerState.hour,pickerState.minute));closePicker();}
+      });
+    });
+  }
+  document.getElementById('dr-pk-hour-disp').onclick=()=>drawClock('hour');
+  document.getElementById('dr-pk-min-disp').onclick=()=>drawClock('minute');
+  document.getElementById('dr-picker-close').onclick=closePicker;
+  document.getElementById('dr-pk-clear').onclick=async()=>{await commitValue(null);closePicker();};
+
+  (async()=>{activityLabels=await loadLabels();renderSuggestions();await loadAllDiaryData();await goTo(currentDate);})();
+})();
+</script>
+</body>
+</html>
